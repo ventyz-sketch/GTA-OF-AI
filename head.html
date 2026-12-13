@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>City Drive</title>
+<style>
+:root{box-sizing:border-box;color-scheme:dark;--pink:#ff4fa3;--cyan:#4ff0e6;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{margin:0;height:100%;background:#2b1055;overflow:hidden;font-family:"Trebuchet MS","Segoe UI",Verdana,sans-serif;color:#fff;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:fixed;text-shadow:0 0 8px #000;pointer-events:none}
+#top{left:16px;top:calc(12px + env(safe-area-inset-top,0px));font-size:16px;line-height:1.5}
+#top h1{margin:0;font-size:22px;font-style:italic;text-shadow:0 0 6px var(--pink),0 0 16px var(--pink)}
+#wanted{font-size:24px;color:#ffd24f;letter-spacing:2px}
+#mm{right:14px;top:calc(12px + env(safe-area-inset-top,0px));border:2px solid var(--pink);border-radius:8px;width:220px;height:176px;background:#000a;pointer-events:auto;cursor:pointer}
+#gps{left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);text-align:center;font-size:14px}
+#gps div{font-size:34px;color:var(--pink);transition:none;line-height:1}
+#hint{left:16px;bottom:calc(14px + env(safe-area-inset-bottom,0px));font-size:11.5px;line-height:1.5;opacity:.85;max-width:46vw;transition:opacity .6s}
+#speed{right:16px;bottom:calc(14px + env(safe-area-inset-bottom,0px));text-align:right;text-shadow:0 0 10px var(--cyan)}
+#speed b{font-size:44px;font-style:italic;color:var(--cyan)}
+#radio{right:16px;bottom:calc(80px + env(safe-area-inset-bottom,0px));font-size:14px;text-align:right}
+#prompt{left:50%;bottom:calc(64px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);font-size:13px;background:#2b1055aa;border:1px solid #4ff0e688;border-radius:8px;padding:3px 10px;display:none;white-space:nowrap;max-width:70vw;overflow:hidden;text-overflow:ellipsis}
+#toast{left:50%;top:22%;transform:translateX(-50%);font-size:26px;font-style:italic;text-shadow:0 0 10px var(--pink);opacity:0;transition:opacity .4s;text-align:center}
+#menu,#shopui{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 30%,#ff4fa355,#2b1055ee 70%);overflow:auto}
+.box{width:min(430px,92vw);text-align:center;padding:10px 0}
+.box h1{font-size:52px;margin:0 0 6px;font-style:italic;text-shadow:0 0 10px var(--pink),0 0 30px var(--pink)}
+.box h2{margin:0 0 12px;font-size:22px}
+.panel button,.panel select{display:block;width:100%;margin:9px 0;padding:12px;font:inherit;font-size:18px;color:#fff;background:#2b1055cc;border:2px solid var(--cyan);border-radius:12px;cursor:pointer}
+.panel .row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0;text-align:left;padding:4px 8px;border:2px solid transparent;border-radius:10px;font-size:16px}
+.panel .row select{width:auto;margin:0;padding:6px;font-size:15px}
+.panel input[type=range]{width:50%}
+.f{outline:3px solid var(--pink);box-shadow:0 0 16px var(--pink)}
+.panel button.sel{background:var(--pink)}.panel button.red{border-color:#ff4f4f;background:#5a1020cc}.panel button:disabled{opacity:.45}
+small{opacity:.8;display:block;margin-top:10px}
+#ebar{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:50;background:#2b1055ee;border:1px solid var(--cyan);border-radius:12px;padding:8px 12px;font-size:13px;text-align:center;max-width:94vw}
+#ebar button{margin:4px 3px;padding:7px 12px;font:inherit;color:#fff;background:#2b1055;border:2px solid var(--cyan);border-radius:10px}
+#ebar button.sel{background:var(--pink)}
+#ebar small{display:block;margin:2px 0 4px}
+body.edit #tbtn button,body.edit #stick{outline:2px dashed #fff;cursor:grab}
+[hidden]{display:none!important}
+body.touch #prompt{bottom:calc(200px + env(safe-area-inset-bottom,0px));font-size:12px}
+body.touch #mm{width:150px;height:120px}
+body.m-car #stick{display:none}
+#tbtn button.arrow{width:88px;height:88px;border-radius:20px;font-size:34px}
+#tbtn button.pedal{width:92px;height:130px;border-radius:20px;font-size:17px}
+#tbtn button.gas{background:#1c6b3acc;border-color:#6dff9a}#tbtn button.brk{background:#7a1a2acc;border-color:#ff6d7e;height:104px}
+#tbtn button.wide{width:92px;height:54px;border-radius:14px}
+#tbtn button.topb{width:42px;height:42px;top:calc(10px + env(safe-area-inset-top,0px));font-size:15px}
+#bigmap{position:fixed;inset:0;background:#10153af0;display:none}
+#bigmap canvas{width:100%;height:100%;display:block;cursor:crosshair;touch-action:none}
+#bmhelp{position:absolute;left:12px;top:calc(10px + env(safe-area-inset-top,0px));font-size:13px;line-height:1.5;text-shadow:0 0 8px #000;background:#2b1055dd;border:1px solid var(--cyan);border-radius:10px;padding:8px 12px;max-width:min(360px,70vw)}
+#bmbtn{position:absolute;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;gap:8px}
+#bmbtn button{width:52px;height:52px;border-radius:12px;font-size:24px;border:2px solid var(--cyan);background:#2b1055cc;color:#fff}
+#tc{display:none}
+body.touch #tc{display:block}
+#stick{position:fixed;left:18px;bottom:calc(24px + env(safe-area-inset-bottom,0px));width:140px;height:140px;border-radius:50%;border:2px solid #fff6;background:#ffffff14;touch-action:none}
+#knob{position:absolute;left:45px;top:45px;width:50px;height:50px;border-radius:50%;background:#ffffff88}
+#tbtn button{position:fixed;width:58px;height:58px;border-radius:50%;border:2px solid var(--cyan);background:#2b105599;color:#fff;font-size:15px;touch-action:none;padding:0}
+#tbtn button.on{background:var(--pink)}
+#tbtn [data-t]{display:none}
+body.m-foot #tbtn [data-m~=foot],body.m-car #tbtn [data-m~=car],body.m-air #tbtn [data-m~=air]{display:block}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud" id="top"><h1>City Drive</h1><div id="cash">$0</div><div id="wanted"></div><div id="hp"></div><div id="wpi"></div><div id="mis"></div><div id="tx"></div><div id="onl"></div><div id="ammo"></div></div>
+<canvas class="hud" id="mm" width="220" height="176"></canvas>
+<div class="hud" id="gps" hidden><div id="gpsa">➤</div><span id="gpst"></span></div>
+<div class="hud" id="hint"></div>
+<div class="hud" id="speed" hidden><b id="kmh">0</b> <span id="spu">км/ч</span><br><span id="alt"></span></div>
+<div class="hud" id="radio"></div>
+<div class="hud" id="prompt"></div>
+<div class="hud" id="toast"></div>
+<div id="tc"><div id="stick"><div id="knob"></div></div><div id="tbtn">
+<button data-t="jump" data-m="foot" style="right:20px;bottom:calc(30px + env(safe-area-inset-bottom,0px))">Прыг</button>
+<button data-t="crouch" data-m="foot" style="right:86px;bottom:calc(30px + env(safe-area-inset-bottom,0px))">Сесть</button>
+<button data-t="act" data-m="foot air" style="right:20px;bottom:calc(100px + env(safe-area-inset-bottom,0px))">F</button>
+<button data-t="fire" data-m="foot" style="right:86px;bottom:calc(100px + env(safe-area-inset-bottom,0px))">Огонь</button>
+<button data-t="sprint" data-m="foot" style="right:152px;bottom:calc(30px + env(safe-area-inset-bottom,0px))">Бег</button>
+<button data-t="weapon" data-m="foot" style="right:152px;bottom:calc(100px + env(safe-area-inset-bottom,0px))">Оруж.</button>
+<button data-t="left" data-m="car" class="arrow" style="left:14px;bottom:calc(22px + env(safe-area-inset-bottom,0px))">◀</button>
+<button data-t="right" data-m="car" class="arrow" style="left:112px;bottom:calc(22px + env(safe-area-inset-bottom,0px))">▶</button>
+<button data-t="act" data-m="car" style="left:14px;bottom:calc(122px + env(safe-area-inset-bottom,0px))">Выйти</button>
+<button data-t="gas" data-m="car" class="pedal gas" style="right:14px;bottom:calc(22px + env(safe-area-inset-bottom,0px))">Газ</button>
+<button data-t="brake" data-m="car" class="pedal brk" style="right:118px;bottom:calc(22px + env(safe-area-inset-bottom,0px))">Тормоз</button>
+<button data-t="hand" data-m="car" class="wide" style="right:14px;bottom:calc(162px + env(safe-area-inset-bottom,0px))">Дрифт</button>
+<button data-t="up" data-m="air" style="right:20px;bottom:calc(30px + env(safe-area-inset-bottom,0px))">Газ+</button>
+<button data-t="dn" data-m="air" style="right:86px;bottom:calc(30px + env(safe-area-inset-bottom,0px))">Газ−</button>
+<button data-t="taxi" data-m="car" class="wide" style="left:14px;bottom:calc(180px + env(safe-area-inset-bottom,0px))">Смена</button>
+<button data-t="nitro" data-m="car" class="wide" style="right:14px;bottom:calc(224px + env(safe-area-inset-bottom,0px))">Нитро</button>
+<button data-t="radio" data-m="car" class="topb" style="right:236px">♪</button>
+<button data-t="menu" data-m="foot car air" class="topb" style="right:184px">☰</button>
+</div></div>
+<div id="ebar" hidden><b>Расположение кнопок</b><br><small>Тащи кнопки пальцем или мышью туда, где удобно</small><div id="etabs"><button data-e="foot">Пешком</button><button data-e="car">Машина</button><button data-e="air">Самолёт</button></div><div>Размер <input type="range" id="e-size" min="0.6" max="1.6" step="0.05"></div><button id="eReset">Сбросить</button><button id="eDone">Готово</button></div>
+<div id="bigmap"><canvas id="bm"></canvas><div id="bmhelp"></div><div id="bmbtn"><button id="bmz1">+</button><button id="bmz2">−</button><button id="bmx">✕</button></div></div>
+<div id="shopui" hidden><div class="box"><h2 id="shn"></h2><div class="panel" id="p-shop"></div></div></div>
+<div id="menu"><div class="box"><h1>City Drive</h1>
+<div class="panel" id="p-main">
+<button id="bPlay">Одиночная игра</button><button id="bOnline">Онлайн</button><button id="bChar">Персонаж: <span id="cn"></span></button><button id="bSet">Настройки</button><button id="bExit">Выход</button>
+<small id="padinfo">Меню: стрелки или W/S и Enter, либо стик и кнопка A/✕. Геймпад Xbox или PlayStation подхватится сам: нажми любую кнопку. На телефоне включится сенсорное управление.</small></div>
+<div class="panel" id="p-online" hidden><h2>Онлайн</h2><small>Один общий мир для всех: просто нажми «Играть онлайн», друзья появятся рядом автоматически. Коды комнат не нужны.</small><div class="row">Имя<input id="onl-name" maxlength="14" style="width:55%;font:inherit;padding:6px;border-radius:8px"></div><button id="oPlay">Играть онлайн</button><div class="row">Свой сервер<input id="onl-srv" placeholder="wss://... (необязательно)" style="width:62%;font:inherit;padding:6px;border-radius:8px"></div><small id="onl-st"></small><button id="oLeave">Отключиться</button><button id="oBack">Назад</button></div>
+<div class="panel" id="p-char" hidden><h2>Выбери персонажа</h2><div id="chars"></div><button id="bChB">Назад</button></div>
+<div class="panel" id="p-set" hidden><h2>Настройки</h2>
+<div class="row">Управление<select id="s-ctrl"><option value="auto">Авто</option><option value="kb">Клавиатура и мышь</option><option value="pad">Геймпад</option><option value="touch">Телефон (сенсорное)</option></select></div>
+<div class="row">Общая громкость<input type="range" id="s-master" min="0" max="1" step="0.05"></div>
+<div class="row">Громкость радио<input type="range" id="s-radio" min="0" max="1" step="0.05"></div>
+<div class="row">Качество графики<select id="s-quality"><option value="0">Низкое</option><option value="1">Среднее</option><option value="2">Высокое</option></select></div>
+<div class="row">Дальность видимости<input type="range" id="s-view" min="250" max="1500" step="50"></div>
+<div class="row">Угол обзора<input type="range" id="s-fov" min="50" max="95" step="1"></div>
+<div class="row">Чувствительность камеры<input type="range" id="s-sens" min="0.4" max="2" step="0.1"></div>
+<div class="row">Инверсия камеры по вертикали<input type="checkbox" id="s-invert"></div>
+<div class="row">Мини-карта<input type="checkbox" id="s-minimap"></div>
+<div class="row">Размер сенсорных кнопок<input type="range" id="s-bsize" min="0.6" max="1.6" step="0.05"></div>
+<button id="bLayout">Расположение кнопок…</button>
+<button id="bLayoutReset">Сбросить раскладку кнопок</button>
+<button id="bSetB">Назад</button></div>
+<div class="panel" id="p-exit" hidden><h2>Спасибо за игру!</h2><p>Браузер не даёт игре закрыть вкладку, закрой её сам.</p><button id="bExB">Вернуться в меню</button></div>
+</div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
